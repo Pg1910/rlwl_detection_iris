@@ -1,0 +1,185 @@
+# frames with graphics/text overlays (detect_graphics.py --cut 0.6)
+f1_00000b 0.96 logo
+f3_00001 0.95 logo
+f5_00002b 0.94 logo
+f5_00161 0.91 watermark
+f2_00166 0.91 watermark
+f6_00167 0.91 watermark
+f1_00024b 0.91 watermark
+f8_00019 0.91 watermark
+f3_00159 0.91 watermark
+f8_00117 0.90 watermark
+f6_00005b 0.90 logo
+f1_00006b 0.90 logo
+f8_00024 0.90 logo
+f6_00049 0.90 logo
+f8_00124 0.90 logo
+f6_00125 0.90 logo
+f5_00032b 0.90 watermark
+f5_00039 0.90 logo
+f2_00064 0.90 logo
+f1_00008d 0.90 logo
+f3_00022c 0.90 logo
+f3_00070 0.90 logo
+f2_00095 0.90 logo
+f6_00114 0.90 logo
+f2_00041 0.90 logo
+f3_00051 0.90 logo
+f8_00082 0.90 logo
+f3_00120 0.90 watermark
+f2_00033e 0.90 watermark
+f2_00026b 0.90 logo
+f1_00029 0.90 logo
+f8_00071 0.90 logo
+f1_00060 0.90 logo
+f3_00066 0.90 logo
+f6_00098 0.90 logo
+f1_00104 0.90 red line
+f2_00007c 0.90 logo
+f5_00023 0.90 logo
+f3_00096 0.90 logo
+f2_00111 0.90 logo
+f3_00118 0.90 logo
+f1_00068 0.90 logo
+f3_00105 0.90 logo
+f2_00108b 0.90 logo
+f6_00014 0.89 logo
+f3_00047b 0.89 logo
+f1_00052 0.89 logo
+f8_00067 0.89 logo
+f2_00084 0.89 logo
+f1_00083 0.89 logo
+f5_00126 0.89 logo
+f5_00015 0.89 logo
+f6_00035b 0.89 logo
+f3_00086b 0.89 logo
+f5_00091 0.89 logo
+f8_00045 0.89 logo
+f8_00055 0.89 logo
+f8_00110 0.89 logo
+f6_00117 0.89 logo
+f5_00075 0.89 logo
+f3_00082 0.87 chainage box
+f2_00151 0.89 watermark
+f5_00061 0.89 logo
+f1_00097 0.89 logo
+f8_00100 0.89 logo
+f5_00102 0.89 logo
+f3_00016 0.89 logo
+f8_00031 0.89 logo
+f6_00032b 0.89 logo
+f3_00018d 0.89 logo
+f5_00048b 0.89 logo
+f6_00056 0.89 logo
+f6_00073 0.89 logo
+f1_00113 0.89 logo
+f5_00115 0.89 logo
+f1_00037 0.89 logo
+f2_00058 0.89 logo
+f1_00162 0.89 watermark
+f6_00077 0.89 logo
+f5_00092 0.89 logo
+f6_00119 0.89 watermark
+f6_00165 0.88 watermark
+f5_00001 0.88 logo
+f6_00242 0.88 watermark
+f8_00241 0.88 watermark
+f2_00033c 0.88 logo
+f6_00152 0.88 watermark
+f2_00090 0.88 red line
+f6_00092 0.88 watermark
+f5_00163 0.87 watermark
+f3_00156 0.87 watermark
+f8_00153 0.86 watermark
+f5_00031 0.86 watermark
+f6_00228 0.86 watermark
+f1_00227 0.86 watermark
+f8_00090 0.86 watermark
+f1_00045 0.86 watermark
+f6_00064 0.85 watermark
+f1_00013b 0.85 watermark
+f5_00226 0.84 watermark
+f8_00155 0.84 watermark
+f5_00059 0.84 watermark
+f5_00012b 0.84 watermark
+f8_00046 0.84 watermark
+f1_00027 0.83 watermark
+f5_00038 0.83 watermark
+f1_00063 0.83 watermark
+f1_00191 0.83 watermark
+f2_00006c 0.83 watermark
+f1_00030c 0.83 watermark
+f1_00035 0.83 watermark
+f3_00034 0.83 watermark
+f6_00179 0.83 watermark
+f6_00190 0.83 watermark
+f8_00192 0.83 watermark
+f5_00187 0.82 watermark
+f5_00003c 0.69 chainage box
+f8_00065 0.82 watermark
+f8_00037 0.82 watermark
+f3_00186 0.82 watermark
+f2_00067 0.82 watermark
+f3_00036 0.82 watermark
+f5_00009 0.81 watermark
+f2_00061 0.81 watermark
+f2_00045 0.81 watermark
+f1_00180 0.81 watermark
+f5_00032 0.81 watermark
+f8_00181 0.80 watermark
+f1_00095 0.80 watermark
+f3_00009 0.71 chainage box
+f3_00013 0.80 watermark
+f2_00033 0.79 watermark
+f3_00019 0.79 watermark
+f3_00018c 0.79 watermark
+f2_00012 0.78 watermark
+f3_00007 0.78 watermark
+f2_00223 0.78 watermark
+f2_00183 0.77 watermark
+f6_00035 0.77 watermark
+f3_00014 0.72 chainage box
+f3_00018 0.76 watermark
+f3_00015 0.70 chainage box
+f5_00014 0.74 watermark
+f8_00013 0.69 chainage box
+f6_00010 0.74 watermark
+f5_00005b 0.73 watermark
+f2_00004 0.72 chainage box
+f5_00002 0.69 logo
+f3_00006 0.70 chainage box
+f1_00021c 0.79 chainage box
+f5_00008 0.68 watermark
+f1_00011 0.73 chainage box
+f2_00007 0.65 watermark
+f8_00000 0.72 chainage box
+f5_00003 0.63 watermark
+f5_00044 0.85 chainage box
+f8_00008 0.62 red line
+f3_00042 0.86 chainage box
+f1_00086 0.85 chainage box
+f5_00036 0.87 chainage box
+f8_00043 0.61 red line
+f5_00046b 0.82 chainage box
+f5_00031b 0.86 chainage box
+f1_00043 0.86 chainage box
+f5_00037b 0.89 chainage box
+f2_00035 0.86 chainage box
+f5_00019b 0.77 chainage box
+f5_00072 0.92 chainage box
+f2_00033b 0.88 chainage box
+f1_00032 0.88 chainage box
+f5_00049 0.85 chainage box
+f1_00070 1.00 chainage box
+f3_00010 0.73 chainage box
+f8_00073 0.92 chainage box
+f2_00056 0.88 chainage box
+f2_00077 0.93 chainage box
+f6_00065 0.88 chainage box
+f3_00076 0.93 chainage box
+f2_00054 0.88 chainage box
+f1_00022 0.85 chainage box
+f5_00053 0.84 chainage box
+f3_00058 0.87 chainage box
+f1_00059 0.87 chainage box
+f2_00062 0.88 chainage box

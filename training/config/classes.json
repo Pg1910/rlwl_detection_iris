@@ -1,0 +1,85 @@
+{
+    "classes": [
+        {
+            "class_name": "railway track",
+            "description": "railway tracks including single, double and multiple rail lines visible as elongated parallel metallic corridors in aerial imagery",
+            "threshold": 40,
+            "sam3_sources": {
+                "railway track": 40
+            }
+        },
+        {
+            "class_name": "road",
+            "description": "paved or unpaved roads, streets, highways and service roads visible from aerial perspective",
+            "threshold": 40,
+            "sam3_sources": {
+                "road": 40
+            }
+        },
+        {
+            "class_name": "building",
+            "description": "general building structures including residential, commercial, industrial, railway and urban buildings viewed from aerial perspective",
+            "threshold": 25,
+            "sam3_sources": {
+                "building": 25
+            }
+        },
+        {
+            "class_name": "tree",
+            "description": "individual trees or grouped tree canopy regions with dense green vegetation visible from top aerial view",
+            "threshold": 20,
+            "sam3_sources": {
+                "tree": 20
+            }
+        },
+        {
+            "class_name": "complex",
+            "description": "large industrial or storage buildings with elongated or wide rooftops commonly found near railway yards or industrial zones",
+            "threshold": 40,
+            "sam3_sources": {
+                "complex": 40
+            }
+        },
+        {
+            "class_name": "railway station",
+            "description": "large railway station buildings platforms terminal structures and connected railway infrastructure visible from aerial imagery",
+            "threshold": 30,
+            "sam3_sources": {
+                "railway station": 30
+            }
+        },
+        {
+            "class_name": "electrical pole",
+            "description": "tall narrow electrical or utility poles casting thin shadows and aligned along roads railway tracks or transmission corridors",
+            "threshold": 30,
+            "sam3_sources": {
+                "electrical pole": 30
+            }
+        },
+        {
+            "class_name": "water body",
+            "description": "any water body seen from the air: rivers, lakes, ponds, canals and flooded pits",
+            "threshold": 30,
+            "sam3_sources": {
+                "river": 50,
+                "lake": 30,
+                "small pond": 35
+            }
+        },
+        {
+            "class_name": "overhead bridge",
+            "description": "bridge structures passing above railway tracks or roads including flyovers and elevated crossings visible from aerial imagery",
+            "threshold": 35,
+            "sam3_sources": {
+                "overhead bridge": 35
+            }
+        }
+    ],
+    "removed": [
+        "bus station",
+        "transmission line",
+        "railway kilometer stone",
+        "underpass bridge",
+        "railway level crossing"
+    ]
+}

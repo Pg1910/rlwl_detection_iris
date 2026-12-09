@@ -1,0 +1,41 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Large, regenerable data (frames, SAM3 masks, labels, datasets, base models) ---
+/data/
+
+# --- Model weights: only the two trained models the app uses are committed ----
+*.pt
+*.pth
+*.onnx
+*.engine
+!/models/akshaa_full.pt
+!/models/akshaa_tiles.pt
+
+# --- Training: keep metrics, plots and args; skip checkpoints and batch previews ---
+/training/runs/**/weights/
+/training/runs/**/train_batch*.jpg
+/training/runs/eval/
+/training/outputs/
+*.cache
+
+# --- App runtime: uploaded videos, results, login account, session key -------
+/akshaa_app/data/
+
+# --- Logs and temporary files ----------------------------------------------
+*.log
+*.err
+*.tmp
+*.part
+nul
+
+# --- Editors and OS ---------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

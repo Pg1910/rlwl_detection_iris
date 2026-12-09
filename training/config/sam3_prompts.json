@@ -1,0 +1,84 @@
+{
+    "classes": [
+        {
+            "class_name": "railway track",
+            "description": "railway tracks including single, double and multiple rail lines visible as elongated parallel metallic corridors in aerial imagery",
+            "threshold": 30
+        },
+        {
+            "class_name": "road",
+            "description": "paved or unpaved roads, streets, highways and service roads visible from aerial perspective",
+            "threshold": 30
+        },
+        {
+            "class_name": "building",
+            "description": "general building structures including residential, commercial, industrial, railway and urban buildings viewed from aerial perspective",
+            "threshold": 20
+        },
+        {
+            "class_name": "tree",
+            "description": "individual trees or grouped tree canopy regions with dense green vegetation visible from top aerial view",
+            "threshold": 1
+        },
+        {
+            "class_name": "complex",
+            "description": "large industrial or storage buildings with elongated or wide rooftops commonly found near railway yards or industrial zones",
+            "threshold": 40
+        },
+        {
+            "class_name": "railway station",
+            "description": "large railway station buildings platforms terminal structures and connected railway infrastructure visible from aerial imagery",
+            "threshold": 30
+        },
+        {
+            "class_name": "bus station",
+            "description": "large transportation hub or bus depot areas with parking bays terminal roofs and road connectivity visible from top view",
+            "threshold": 30
+        },
+        {
+            "class_name": "electrical pole",
+            "description": "tall narrow electrical or utility poles casting thin shadows and aligned along roads railway tracks or transmission corridors",
+            "threshold": 15
+        },
+        {
+            "class_name": "river",
+            "description": "large flowing water bodies with elongated irregular shape visible in aerial imagery",
+            "threshold": 50
+        },
+        {
+            "class_name": "lake",
+            "description": "large enclosed inland water bodies with smooth or irregular boundaries visible from aerial view",
+            "threshold": 30
+        },
+        {
+            "class_name": "small pond",
+            "description": "small isolated water bodies or ponds visible as compact dark or reflective regions in aerial imagery",
+            "threshold": 10
+        },
+        {
+            "class_name": "transmission line",
+            "description": "thin linear high voltage transmission cables suspended between electrical towers or poles visible across terrain",
+            "threshold": 15
+        },
+        {
+            "class_name": "railway kilometer stone",
+            "description": "small milestone or railway marker structures positioned along railway tracks visible as tiny rectangular roadside objects",
+            "threshold": 10
+        },
+        {
+            "class_name": "overhead bridge",
+            "description": "bridge structures passing above railway tracks or roads including flyovers and elevated crossings visible from aerial imagery",
+            "threshold": 35
+        },
+        {
+            "class_name": "underpass bridge",
+            "description": "bridge or road underpass structures where roads or pathways pass beneath railway lines or elevated transport routes",
+            "threshold": 40
+        },
+        {
+            "class_name": "railway level crossing",
+            "description": "road and railway track intersections at same elevation including railway gates barriers and crossing markings",
+            "threshold": 20
+        }
+    ]
+}
