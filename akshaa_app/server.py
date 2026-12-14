@@ -1,9 +1,9 @@
 """
-Akshaa-infra web app (local): python server.py  ->  http://127.0.0.1:8600
+Akshaa Infra web app (local): python server.py  ->  http://127.0.0.1:8600
 """
 from __future__ import annotations
 
-import asyncio, csv, io, json, shutil, subprocess, time
+import asyncio, json, shutil, subprocess, time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -14,7 +14,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 
 import auth
-from engine import CLASSES, COLORS, DEFAULT_SETTINGS, DISPLAY_ORDER, TILE_WEIGHTS, Engine, has_dets, merge
+import report
+from engine import (CLASSES, COLORS, CONTINUOUS, DEFAULT_SETTINGS, DISPLAY_ORDER, TILE_WEIGHTS,
+                    Engine, has_dets, merge)
 
 APP = Path(__file__).parent
 STATIC = APP / "static"
@@ -22,7 +24,7 @@ COOKIE = "akshaa_session"
 VIDEO_EXT = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".wmv", ".flv", ".webm", ".mts", ".m2ts", ".ts", ".3gp",
              ".mpg", ".mpeg", ".dav", ".h264", ".hevc"}
 
-app = FastAPI(title="Akshaa-infra", docs_url=None, redoc_url=None)
+app = FastAPI(title="Akshaa Infra", docs_url=None, redoc_url=None)
 engine = Engine()
 throttle = auth.Throttle()
 
@@ -115,6 +117,7 @@ def me(email: str = Depends(current)):
     u["prefs"] = merge({"settings": DEFAULT_SETTINGS, "theme": "dark"}, u.get("prefs"))
     u["classes"] = [dict(id=i, name=n, color=COLORS[i]) for i, n in enumerate(CLASSES)]
     u["order"] = DISPLAY_ORDER
+    u["continuous"] = list(CONTINUOUS)
     u["detail_model"] = "tiles" if TILE_WEIGHTS.exists() else "full"
     return u
 
@@ -133,7 +136,7 @@ async def prefs(request: Request, email: str = Depends(current)):
 async def upload(file: UploadFile = File(...), settings: str = Form("{}"), email: str = Depends(current)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in VIDEO_EXT:
-        raise HTTPException(415, f"“{ext or 'this file'}” isn't a video format Akshaa-infra reads. "
+        raise HTTPException(415, f"“{ext or 'this file'}” isn't a video format Akshaa Infra reads. "
                                  "Use MP4, MOV, AVI, MKV, MTS or another common video file.")
     try:
         opts = json.loads(settings or "{}")
@@ -269,38 +272,24 @@ def video(jid: str, kind: str, request: Request, download: int = 0, email: str =
                         content_disposition_type="attachment" if download else "inline")
 
 
-@app.get("/api/jobs/{jid}/export/{fmt}")
-def export(jid: str, fmt: str, email: str = Depends(current)):
+@app.get("/api/jobs/{jid}/report.pdf")
+async def report_pdf(jid: str, email: str = Depends(current)):
+    """The one deliverable: every statistic, chart and output of this analysis in a single PDF."""
     j = job_of(jid, email)
     p = j.dir / "stats.json"
     if not p.exists():
-        raise HTTPException(404)
+        raise HTTPException(404, "The report is ready when the analysis finishes.")
     s = json.loads(p.read_text())
+    meta = dict(j.meta)
+    meta.pop("owner", None)
+    try:
+        # matplotlib is not thread-safe-free but is slow enough to block the event loop: build it off the loop
+        pdf = await run_in_threadpool(report.build, meta, j.dir, s)
+    except Exception as e:
+        raise HTTPException(500, f"The report couldn't be built: {e}")
     stem = Path(j.meta["name"]).stem
-    if fmt == "json":
-        return Response(json.dumps(dict(video=j.meta.get("video"), settings=j.meta["settings"], **s), indent=1),
-                        media_type="application/json", headers=attachment(f"{stem}_akshaa_report.json"))
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    if fmt == "classes":
-        w.writerow(["class", "objects", "mean_coverage_pct", "peak_coverage_pct", "peak_time_s", "presence_pct",
-                    "first_seen_s", "avg_per_frame"])
-        for r in s["per_class"]:
-            w.writerow([CLASSES[r["cls"]], r["objects"], r["mean"], r["peak"], r["peak_t"], r["presence"], r["first"],
-                        r["per_frame"]])
-    elif fmt == "objects":
-        w.writerow(["object_id", "class", "first_seen_s", "last_seen_s", "seconds_in_view", "peak_frame_area_pct"])
-        for o in s["objects"]:
-            w.writerow([o["id"], CLASSES[o["cls"]], o["first"], o["last"], o["seen"], o["peak"]])
-    elif fmt == "timeline":
-        w.writerow(["time_s"] + [f"{c}_coverage_pct" for c in CLASSES])
-        for k, t in enumerate(s["timeline"]["t"]):
-            w.writerow([t] + [s["timeline"]["coverage"][c][k] for c in range(len(CLASSES))])
-    else:
-        raise HTTPException(404)
-    # utf-8-sig: Excel then shows non-English text correctly
-    return Response(buf.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
-                    headers=attachment(f"{stem}_akshaa_{fmt}.csv"))
+    return Response(pdf, media_type="application/pdf",
+                    headers=attachment(f"{stem}_akshaa_report.pdf"))
 
 
 def attachment(name: str) -> dict:

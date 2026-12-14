@@ -1,5 +1,5 @@
 """
-Accounts and sessions for Akshaa-infra.
+Accounts and sessions for Akshaa Infra.
 
 Passwords are stored only as salted PBKDF2-SHA256 hashes in data/users.json. Sessions are a signed,
 expiring cookie (HMAC-SHA256 with a random key kept in data/secret.key), HttpOnly and SameSite=Strict.

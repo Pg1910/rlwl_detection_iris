@@ -1,4 +1,4 @@
-# Akshaa-infra training kit
+# Akshaa Infra training kit
 
 Pipeline from raw drone frames to the models the app uses. Run from this folder with `.venv\Scripts\python`.
 Each script's header lists its options.

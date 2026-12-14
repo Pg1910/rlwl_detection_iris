@@ -1,4 +1,4 @@
-# Akshaa-infra
+# Akshaa Infra
 
 Aerial video segmentation for railway corridors, by Iris Aerial Innovations Pvt. Ltd.
 YOLO26-seg models trained on SAM3 auto-labels of drone survey frames, with a local web app

@@ -1,5 +1,5 @@
 """
-Akshaa-infra processing engine.
+Akshaa Infra processing engine.
 
 One GPU worker thread takes jobs from a queue (a 4 GB card runs one video at a time).
 A job runs in two passes:
@@ -32,6 +32,9 @@ CLASSES = ["railway track", "road", "building", "tree", "complex", "railway stat
 COLORS = {0: "#e5484d", 1: "#8e7cf0", 2: "#d9820a", 3: "#2a9d47", 4: "#c85fd0", 5: "#b99504",
           6: "#129fb8", 7: "#4b6fe0", 8: "#c0602e"}
 DISPLAY_ORDER = [3, 1, 2, 7, 5, 6, 0, 4, 8]
+# Continuous features: they run through the frame rather than appearing as separate things, so a count of
+# them is meaningless (one track broken into pieces). Only their presence in each frame is reported.
+CONTINUOUS = (0, 1)
 
 FULL_WEIGHTS = REPO / "models/akshaa_full.pt"
 TILE_WEIGHTS = REPO / "models/akshaa_tiles.pt"
@@ -1046,6 +1049,7 @@ class Engine:
         tl_cov = cov[:m].reshape(-1, k, nC).mean(1) if m >= k else cov
         tl_cnt = cnt[:m].reshape(-1, k, nC).mean(1) if m >= k else cnt
         stats = dict(classes=[dict(id=c, name=CLASSES[c], color=COLORS[c]) for c in range(nC)], order=DISPLAY_ORDER,
+                     continuous=list(CONTINUOUS),
                      duration=float(job.meta["video"]["duration"]), analysed=int(len(times)),
                      per_class=per, objects=objects,
                      timeline=dict(t=[round(float(x), 3) for x in tl_t],

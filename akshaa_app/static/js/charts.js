@@ -1,4 +1,4 @@
-// Akshaa-infra charts: plain SVG, no library. Colour follows the class (fixed, validated palette);
+// Akshaa Infra charts: plain SVG, no library. Colour follows the class (fixed, validated palette);
 // text always uses text tokens. Every chart has a hover layer; time charts are linked to the video.
 
 const NS = "http://www.w3.org/2000/svg";
@@ -108,6 +108,67 @@ export function smallMultiples(host, stats, { hidden = new Set(), onSeek } = {})
   return {
     setTime(sec) { play.style.transform = `translateX(${(sec / dur) * hit.clientWidth}px)`; },
     destroy() { ro.disconnect(); },
+  };
+}
+
+/**
+ * Presence over time for the continuous classes (railway track, road). They run through the frame rather
+ * than appearing as separate things, so one length of track would be counted many times over. Instead each
+ * moment of the video is shown as present or not, with a live reading of the frame the video is on.
+ */
+export function presence(host, stats, { classes = [], onSeek } = {}) {
+  host.innerHTML = "";
+  const { t, coverage } = stats.timeline;
+  const dur = stats.duration || t[t.length - 1] || 1;
+  if (!classes.length) return { setTime() {}, destroy() {} };
+  const wrap = document.createElement("div");
+  wrap.className = "pres";
+  host.appendChild(wrap);
+  const N = 240;  // blocks across the strip; one per ~2 px at full width
+  const idxAt = (sec) => Math.max(0, Math.min(t.length - 1, Math.round((sec / dur) * (t.length - 1))));
+  const rows = [];
+  for (const c of classes) {
+    const cls = stats.classes[c], ys = coverage[c], p = stats.per_class[c];
+    let blocks = "";
+    for (let k = 0; k < N; k++) {
+      const a = Math.floor((k / N) * ys.length), b = Math.max(a + 1, Math.floor(((k + 1) / N) * ys.length));
+      let on = false;
+      for (let i = a; i < b && !on; i++) on = ys[i] > 0;
+      blocks += `<i${on ? ` style="background:${cls.color}"` : ' class="off"'}></i>`;
+    }
+    const row = document.createElement("div");
+    row.className = "pres-row";
+    row.innerHTML = `<div class="nm"><i style="background:${cls.color}"></i><span>${cls.name}</span></div>
+      <div class="strip" tabindex="0" role="img" aria-label="${cls.name} is in view for ${p.presence}% of the video">${blocks}<b class="ph"></b></div>
+      <div class="val"><b class="now">—</b><small>${p.presence}% of frames</small></div>`;
+    wrap.appendChild(row);
+    const strip = row.querySelector(".strip");
+    const secAt = (ev) => {
+      const r = strip.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * dur;
+    };
+    strip.addEventListener("pointermove", (ev) => {
+      const sec = secAt(ev), on = ys[idxAt(sec)] > 0;
+      showTip(ev.clientX, ev.clientY, `<h4>${fmtTime(sec)}</h4><div><i style="background:${cls.color}"></i>${cls.name}<b>${on ? "In frame" : "Not in frame"}</b></div>
+        <div style="color:var(--text-3);margin-top:.3rem">Click to jump the video here</div>`);
+    });
+    strip.addEventListener("pointerleave", hideTip);
+    strip.addEventListener("click", (ev) => onSeek && onSeek(secAt(ev)));
+    rows.push({ ys, ph: row.querySelector(".ph"), now: row.querySelector(".now") });
+  }
+  return {
+    setTime(sec) {
+      const i = idxAt(sec), x = `${Math.max(0, Math.min(100, (sec / dur) * 100))}%`;
+      for (const r of rows) {
+        r.ph.style.left = x;
+        const on = r.ys[i] > 0;
+        if (r.now.dataset.on !== String(on)) {
+          r.now.dataset.on = String(on);
+          r.now.textContent = on ? "In frame" : "Not in frame";
+        }
+      }
+    },
+    destroy() { host.innerHTML = ""; },
   };
 }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Sign in · Akshaa-infra</title>
+<title>Sign In · Akshaa Infra</title>
 <link rel="preload" href="/static/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/img/brand/mark.svg" as="image">
 <link rel="preload" href="/static/img/hero_seg.jpg" as="image">
@@ -25,23 +25,23 @@
   <div class="intro-stage" aria-hidden="true">
     <span class="intro-mark"></span>
     <span class="intro-word"><span class="intro-wordmark"></span><span class="intro-scan"></span></span>
-    <p class="intro-line">Aerial intelligence for India's infrastructure</p>
+    <p class="intro-line">Aerial Intelligence For India's Infrastructure</p>
     <p class="intro-by">Iris Aerial Innovations Pvt. Ltd.</p>
   </div>
   <button class="intro-skip" id="skip" type="button">Skip intro</button>
 </div>
 
 <main class="login" id="main">
-  <section class="scan" aria-label="Aerial frame of a railway corridor, with the segmentation Akshaa-infra produces sweeping across it">
+  <section class="scan" aria-label="Aerial frame of a railway corridor, with the segmentation Akshaa Infra produces sweeping across it">
     <img src="/static/img/hero_raw.jpg" alt="" decoding="async">
     <div class="reveal"><img src="/static/img/hero_seg.jpg" alt="" decoding="async"></div>
     <p class="top">Iris Aerial Innovations Pvt. Ltd.</p>
-    <p class="caption">A real validation frame, segmented by the Akshaa-infra model</p>
+    <p class="caption">A real validation frame, segmented by the Akshaa Infra model</p>
     <div class="brand">
-      <div class="lockup"><span class="logo-mark" aria-hidden="true"></span><h1 class="wordmark">Akshaa<span class="dash">-</span>infra</h1></div>
+      <div class="lockup"><span class="logo-mark" aria-hidden="true"></span><h1 class="wordmark">Akshaa <span class="dash">Infra</span></h1></div>
       <p class="claim">Every frame, understood.</p>
-      <p>Fly the corridor and bring us the footage. Akshaa-infra traces every track, road, roof, pole and water body, then counts it and charts it for you.</p>
-      <div class="legend-row" aria-label="What Akshaa-infra finds">
+      <p>Fly the corridor and bring us the footage. Akshaa Infra traces every track, road, roof, pole and water body, then charts it and writes you one PDF report.</p>
+      <div class="legend-row" aria-label="What Akshaa Infra finds">
         <span><i style="background:var(--c0)"></i>Railway track</span>
         <span><i style="background:var(--c1)"></i>Road</span>
         <span><i style="background:var(--c2)"></i>Building</span>
@@ -62,7 +62,7 @@
         Display
       </button>
       <div class="disp-panel" id="disp" role="group" aria-labelledby="disp-title" hidden>
-        <p class="disp-title" id="disp-title">Display options</p>
+        <p class="disp-title" id="disp-title">Display Options</p>
         <p class="disp-note">Saved on this computer and used across the whole app.</p>
         <div class="disp-row"><span id="l-theme">Theme</span>
           <div class="seg" data-k="theme" role="group" aria-labelledby="l-theme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
@@ -101,7 +101,7 @@
       <p class="form-error" id="err" role="alert"></p>
       <button class="btn primary" id="go" type="submit">Sign in</button>
     </form>
-    <p class="login-foot">Private by design. Akshaa-infra runs entirely on this computer, so your footage and results never leave it.</p>
+    <p class="login-foot">Private by design. Akshaa Infra runs entirely on this computer, so your footage and results never leave it.</p>
   </section>
 </main>
 <script>
@@ -132,7 +132,7 @@ if (root.classList.contains("intro-on")) {
 
 // ---------------------------------------------------------------- greeting
 const h = new Date().getHours();
-$("#hello").textContent = h < 5 ? "Welcome back" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+$("#hello").textContent = h < 5 ? "Welcome Back" : h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
 
 // ---------------------------------------------------------------- display options
 const dispBtn = $("#disp-btn"), disp = $("#disp");
@@ -192,7 +192,7 @@ f.onsubmit = async (e) => {
       return;
     }
     fail((await r.json()).error || "That email and password don't match. Check them and try again.", pw);
-  } catch { fail("Akshaa-infra isn't responding. Check that the app is running, then try again."); }
+  } catch { fail("Akshaa Infra isn't responding. Check that the app is running, then try again."); }
   go.disabled = false; go.textContent = "Sign in";
 };
 </script>
