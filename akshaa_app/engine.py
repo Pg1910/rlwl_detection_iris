@@ -217,6 +217,18 @@ def open_video(path: Path):
     return cv2.VideoCapture(str(conv)), conv
 
 
+def _put(q: queue.Queue, x, stop) -> bool:
+    """Hand x to the consumer; give up once `stop` is set, so a decode thread never waits forever on a full
+    queue after the consumer has left (it would keep the video file open)."""
+    while True:
+        try:
+            q.put(x, timeout=0.5)
+            return True
+        except queue.Full:
+            if stop.is_set():
+                return False
+
+
 def frames(cap, out_size, stop):
     """Decode in a thread, resize to the output size, hand frames over through a short queue."""
     q: queue.Queue = queue.Queue(maxsize=12)
@@ -228,8 +240,9 @@ def frames(cap, out_size, stop):
                 break
             if (f.shape[1], f.shape[0]) != out_size:
                 f = cv2.resize(f, out_size, interpolation=cv2.INTER_AREA)
-            q.put(f)
-        q.put(None)
+            if not _put(q, f, stop):
+                return
+        _put(q, None, stop)
 
     threading.Thread(target=run, daemon=True).start()
     while (f := q.get()) is not None:
@@ -256,8 +269,9 @@ def gpu_frames(src: Path, start: int, fps: float, size, stop):
             b = p.stdout.read(nb)
             if len(b) < nb:
                 break
-            q.put(np.frombuffer(b, np.uint8).reshape(h, w, 3))
-        q.put(None)
+            if not _put(q, np.frombuffer(b, np.uint8).reshape(h, w, 3), stop):
+                return
+        _put(q, None, stop)
 
     threading.Thread(target=run, daemon=True).start()
     try:
@@ -678,8 +692,11 @@ class Job:
     meta: dict
     stop: threading.Event = field(default_factory=threading.Event)
     preview: bytes = b""
+    deleted: bool = False
 
     def save(self):
+        if self.deleted or not self.dir.exists():  # a deleted job must not reappear after a restart
+            return
         tmp = self.dir / "meta.json.tmp"
         tmp.write_text(json.dumps(self.meta, indent=1))
         tmp.replace(self.dir / "meta.json")
@@ -698,7 +715,14 @@ class Engine:
         self.lock = threading.Lock()
         for d in sorted(JOBS.iterdir()):
             if (d / "meta.json").exists():
-                m = json.loads((d / "meta.json").read_text())
+                try:
+                    m = json.loads((d / "meta.json").read_text())
+                except (OSError, ValueError):  # damaged by a power cut mid-write: skip it rather than not start
+                    print(f"skipping unreadable job {d.name}", file=sys.stderr)
+                    continue
+                if m.get("status") == "uploading":  # the upload never finished: nothing to keep
+                    shutil.rmtree(d, ignore_errors=True)
+                    continue
                 resume = None
                 if m.get("status") in ("queued", "analysing", "rendering"):
                     # interrupted (app closed, laptop restarted): start it again once, then leave it to the user
@@ -741,12 +765,37 @@ class Engine:
 
     def cancel(self, job: Job):
         job.stop.set()
+        self._kill_source(job)
 
     def delete(self, job: Job):
+        job.deleted = True
         job.stop.set()
+        self._kill_source(job)
         with self.lock:
             self.jobs.pop(job.id, None)
         shutil.rmtree(job.dir, ignore_errors=True)
+        if job.dir.exists():
+            # files still open in a worker or ffmpeg that is being stopped (Windows locks them): finish the
+            # removal once they have let go
+            def later():
+                for _ in range(30):
+                    time.sleep(1)
+                    shutil.rmtree(job.dir, ignore_errors=True)
+                    if not job.dir.exists():
+                        return
+            threading.Thread(target=later, daemon=True).start()
+
+    @staticmethod
+    def _kill_source(job: Job):
+        """Stop the side-by-side encode (it would keep the GPU busy and hold files open); a retry starts a fresh one."""
+        pr = getattr(job, "src_proc", None)
+        if pr is not None and pr.poll() is None:
+            pr.kill()
+            try:
+                pr.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            job.src_proc = None
 
     def queue_position(self, jid: str) -> int:
         with self.cv:

@@ -18,11 +18,17 @@ ITER = 310_000
 SESSION_HOURS = 12
 
 
+_KEY: bytes | None = None
+
+
 def _key() -> bytes:
-    DATA.mkdir(parents=True, exist_ok=True)
-    if not KEY_FILE.exists():
-        KEY_FILE.write_bytes(secrets.token_bytes(32))
-    return KEY_FILE.read_bytes()
+    global _KEY
+    if _KEY is None:  # read once: every request checks the session
+        DATA.mkdir(parents=True, exist_ok=True)
+        if not KEY_FILE.exists():
+            KEY_FILE.write_bytes(secrets.token_bytes(32))
+        _KEY = KEY_FILE.read_bytes()
+    return _KEY
 
 
 def _users() -> dict:

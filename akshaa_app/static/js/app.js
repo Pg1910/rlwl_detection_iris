@@ -5,7 +5,23 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const view = $("#view");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const state = { me: null, prefs: null, cleanup: [] };
+const state = { me: null, prefs: null, cleanup: [], nav: 0, uploading: false };
+// Each route gets a number. A view that awaited the server checks it is still current before drawing, so a slow
+// answer never paints over the page the person has since moved to.
+const stale = (nav) => nav !== state.nav;
+// Any action that fails tells the person, instead of failing silently.
+window.addEventListener("unhandledrejection", (e) => {
+  const m = e.reason?.message;
+  if (m && m !== "signed out") toast(m);
+});
+// Closing the tab during an upload would lose it: ask first.
+window.addEventListener("beforeunload", (e) => { if (state.uploading) { e.preventDefault(); e.returnValue = ""; } });
+// Guard a button against double clicks while its request runs.
+async function busy(btn, fn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try { await fn(); } finally { if (btn.isConnected) btn.disabled = false; }
+}
 
 // ------------------------------------------------------------------------------------- helpers
 async function api(path, opts = {}) {
@@ -107,8 +123,16 @@ function route() {
   $$(".rail nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === page || (page === "job" && a.dataset.nav === "library")));
   $$(".rail nav a").forEach((a) => a.hasAttribute("aria-current") && a.setAttribute("aria-current", "page"));
   view.classList.remove("view-enter"); void view.offsetWidth; view.classList.add("view-enter");
-  ({ new: newView, library: libraryView, settings: settingsView, job: () => jobView(id) }[page] || newView)();
+  const nav = ++state.nav;
+  const show = { new: newView, library: libraryView, settings: settingsView, job: () => jobView(id, nav) }[page] || newView;
+  Promise.resolve().then(() => show(nav)).catch((e) => {
+    if (stale(nav) || e.message === "signed out") return;
+    view.innerHTML = `<div class="err-box"><h2 class="h2">This page couldn't load</h2><p>${esc(e.message)}</p>
+      <div class="row"><button class="btn primary" id="reload">Try again</button><a class="btn" href="#/library">Open the library</a></div></div>`;
+    $("#reload").onclick = route;
+  });
 }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#drawer").classList.contains("open")) closeDrawer(); });
 
 // ------------------------------------------------------------------------------- new analysis
 function newView() {
@@ -155,7 +179,8 @@ function newView() {
   ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => e.dataTransfer.files.length && uploadAll([...e.dataTransfer.files], s));
-  file.onchange = () => file.files.length && uploadAll([...file.files], s);
+  // clear the picker afterwards, so choosing the same file again (e.g. after a failed upload) still starts it
+  file.onchange = () => { const list = [...file.files]; file.value = ""; if (list.length) uploadAll(list, s); };
 }
 
 function classChips(host, selected, onChange) {
@@ -239,29 +264,42 @@ function sendFile(f, settings, onProgress) {
 // Upload videos one after another. Each is queued the moment its upload finishes, so the first can start
 // analysing while the rest are still uploading.
 async function uploadAll(files, settings) {
-  const body = $("#drop-body");
-  $("#drop").style.pointerEvents = "none";
-  const total = files.reduce((t, f) => t + f.size, 0);
+  if (state.uploading) return toast("Wait for the current upload to finish.");
+  const nav = state.nav;
+  const body = $("#drop-body"), drop = $("#drop");
+  drop.style.pointerEvents = "none";
+  state.uploading = true;
+  const total = files.reduce((t, f) => t + f.size, 0) || 1;
   let sent = 0;
   const done = [], failed = [];
-  for (const [k, f] of files.entries()) {
-    const mb = (f.size / 2 ** 20).toFixed(0);
-    body.innerHTML = `<h2>${files.length > 1 ? `Uploading ${k + 1} of ${files.length}` : "Uploading"}: ${esc(f.name)}</h2>
-      <p id="up-t">0% of ${mb} MB</p><div class="upbar"><i id="up-b"></i></div>
-      ${done.length ? `<p class="formats">${done.length} queued so far. You can leave this page once the uploads finish.</p>` : ""}`;
-    try {
-      const job = await sendFile(f, settings, (r) => {
-        const all = (sent + r * f.size) / total;
-        $("#up-b").style.transform = `scaleX(${files.length > 1 ? all : r})`;
-        $("#up-t").textContent = `${Math.round(r * 100)}% of ${mb} MB`;
-      });
-      done.push(job);
-    } catch (e) {
-      failed.push([f.name, e.message]);
+  try {
+    for (const [k, f] of files.entries()) {
+      const mb = Math.max(1, Math.round(f.size / 2 ** 20));
+      body.innerHTML = `<h2>${files.length > 1 ? `Uploading ${k + 1} of ${files.length}` : "Uploading"}: ${esc(f.name)}</h2>
+        <p class="up-t">0% of ${mb} MB</p><div class="upbar"><i class="up-b"></i></div>
+        ${done.length ? `<p class="formats">${done.length} queued so far. Keep this tab open until the uploads finish.</p>` : ""}`;
+      const bar = $(".up-b", body), txt = $(".up-t", body);  // kept even if the person moves to another page
+      try {
+        const job = await sendFile(f, settings, (r) => {
+          const all = (sent + r * f.size) / total;
+          bar.style.transform = `scaleX(${files.length > 1 ? all : r})`;
+          txt.textContent = `${Math.round(r * 100)}% of ${mb} MB`;
+        });
+        done.push(job);
+      } catch (e) {
+        failed.push([f.name, e.message]);
+      }
+      sent += f.size;
     }
-    sent += f.size;
+  } finally {
+    state.uploading = false;
+    drop.style.pointerEvents = "";
   }
-  $("#drop").style.pointerEvents = "";
+  if (stale(nav)) {  // the person moved on: tell them, don't pull them back
+    toast(failed.length ? `${done.length} queued, ${failed.length} couldn't start` : `${done.length} video${done.length > 1 ? "s" : ""} queued`);
+    if (location.hash === "#/library") route();
+    return;
+  }
   if (!failed.length && done.length === 1) { location.hash = `#/job/${done[0].id}`; return; }
   if (!failed.length) { toast(`${done.length} videos queued`); location.hash = "#/library"; return; }
   body.innerHTML = `<h2>${done.length ? `${done.length} queued, ${failed.length} couldn't start` : files.length > 1 ? "These videos couldn't start" : "Couldn't start this video"}</h2>
@@ -270,20 +308,22 @@ async function uploadAll(files, settings) {
 }
 
 // ------------------------------------------------------------------------------------ job view
-async function jobView(id) {
+async function jobView(id, nav) {
   let job;
   try { job = await api(`/api/jobs/${id}`); } catch (e) {
+    if (stale(nav)) return;
     setTitle("Analysis not found");
     view.innerHTML = `<div class="empty"><h2>This analysis isn't here</h2><p>${esc(e.message)}</p><a class="btn primary" href="#/library">Open the library</a></div>`;
     return;
   }
+  if (stale(nav)) return;
   setTitle(job.name);
   if (RUNNING.includes(job.status)) return processingView(job);
-  if (job.status === "done") return resultsView(job);
+  if (job.status === "done") return resultsView(job, nav);
   view.innerHTML = `<div class="err-box"><h2 class="h2">${job.status === "cancelled" ? "This analysis was cancelled" : "This analysis didn't finish"}</h2>
     <p>${esc(job.error || "It was stopped before the results were ready.")}</p>
     <div class="row"><button class="btn primary" id="retry">Run it again</button><button class="btn danger" id="del"><svg><use href="#i-trash"/></svg>Delete</button></div></div>`;
-  $("#retry").onclick = async () => { await api(`/api/jobs/${id}/retry`, { method: "POST" }); route(); };
+  $("#retry").onclick = (e) => busy(e.currentTarget, async () => { await api(`/api/jobs/${id}/retry`, { method: "POST" }); route(); });
   $("#del").onclick = () => removeJob(id);
 }
 
@@ -337,12 +377,13 @@ function processingView(job) {
     if (m.status === "done") { es.close(); toast(rerender ? "Overlay updated" : "Analysis ready"); route(); }
     else if (["failed", "cancelled"].includes(m.status)) { es.close(); route(); }
   };
-  $("#cancel").onclick = async () => { await api(`/api/jobs/${job.id}/cancel`, { method: "POST" }); toast("Cancelling…"); };
+  $("#cancel").onclick = (e) => busy(e.currentTarget, async () => { await api(`/api/jobs/${job.id}/cancel`, { method: "POST" }); toast("Cancelling…"); });
   state.cleanup.push(() => { clearInterval(tick); es.close(); ro.disconnect(); });
 }
 
-async function resultsView(job) {
+async function resultsView(job, nav) {
   const stats = await api(`/api/jobs/${job.id}/stats`);
+  if (stale(nav)) return;
   const v = job.video, ver = job.version || 1;
   const objectsTotal = stats.objects.length;
   const dominant = stats.per_class.slice().sort((a, b) => b.mean - a.mean)[0];
@@ -418,7 +459,7 @@ async function resultsView(job) {
     vs.src = `/api/jobs/${job.id}/video/source`; vs.preload = "auto";
   };
   const sync = () => { if (srcLoaded && Math.abs(vs.currentTime - vo.currentTime) > 0.08) vs.currentTime = vo.currentTime; };
-  const toggle = () => (vo.paused ? vo.play() : vo.pause());
+  const toggle = () => (vo.paused ? vo.play().catch(() => {}) : vo.pause());
   vo.addEventListener("play", () => { playB.innerHTML = `<svg><use href="#i-pause"/></svg>`; playB.setAttribute("aria-label", "Pause"); if (srcLoaded) vs.play().catch(() => {}); loop(); });
   vo.addEventListener("pause", () => { playB.innerHTML = `<svg><use href="#i-play"/></svg>`; playB.setAttribute("aria-label", "Play"); if (srcLoaded) vs.pause(); sync(); });
   vo.addEventListener("seeked", () => { sync(); paint(); });
@@ -461,7 +502,8 @@ async function resultsView(job) {
   });
   handle.addEventListener("keydown", (e) => { const cur = parseFloat(stage.style.getPropertyValue("--cut")) || 50; if (e.key === "ArrowLeft") setCut(cur - 5); if (e.key === "ArrowRight") setCut(cur + 5); });
   const keys = (e) => {
-    if (e.target.matches("input, textarea, select")) return;
+    // Space on a focused button or link must press that control, not also play/pause the video
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select, button, a, [role=slider], .drawer")) return;
     if (e.code === "Space") { e.preventDefault(); toggle(); }
     if (e.key === "ArrowRight" && e.target === document.body) vo.currentTime += 5;
     if (e.key === "ArrowLeft" && e.target === document.body) vo.currentTime -= 5;
@@ -499,13 +541,12 @@ async function resultsView(job) {
     b.setAttribute("aria-pressed", !hidden.has(c));
     redraw(); syncApply();
   };
-  $("#apply-ovl").onclick = async () => {
+  $("#apply-ovl").onclick = (e) => busy(e.currentTarget, async () => {
     const style = { ...clone(job.settings.style), hidden: [...hidden].sort((a, b) => a - b) };
     await api(`/api/jobs/${job.id}/render`, { method: "POST", body: JSON.stringify({ style }) });
     toast("Redrawing the video with the classes you chose");
     route();
-  };
-  queueMicrotask(() => { redraw(); syncApply(); }); // after the table state below is set up
+  });
 
   let tab = "classes", sort = { classes: ["objects", -1], objects: ["first", 1] }, shown = 300, objFilter = "all";
   $$(".tabs button").forEach((b) => (b.onclick = () => {
@@ -543,20 +584,22 @@ async function resultsView(job) {
       sort[tab] = [k, cur[0] === k ? -cur[1] : k === "cls" || k === "first" || k === "id" ? 1 : -1];
       renderTab();
     }));
-    $$("tr.seek", host).forEach((tr) => (tr.onclick = () => { seek(+tr.dataset.t); vo.play(); }));
+    $$("tr.seek", host).forEach((tr) => (tr.onclick = () => { seek(+tr.dataset.t); vo.play().catch(() => {}); }));
   }
-  redraw();
+  redraw(); // once, now that the table state above exists
+  syncApply();
 
   $("#restyle").onclick = () => openStyleDrawer(job);
   $("#del").onclick = () => removeJob(job.id);
-  state.cleanup.push(() => { cancelAnimationFrame(raf); sm?.destroy(); document.removeEventListener("keydown", keys); vo.pause(); vo.removeAttribute("src"); vs.removeAttribute("src"); vo.load(); });
+  state.cleanup.push(() => { cancelAnimationFrame(raf); sm?.destroy(); document.removeEventListener("keydown", keys); vo.pause(); vs.pause(); vo.removeAttribute("src"); vs.removeAttribute("src"); vo.load(); vs.load(); });
 }
 
 async function removeJob(id) {
-  if (!confirm("Delete this analysis? The video, overlays and statistics are removed from this computer.")) return;
+  if (!confirm("Delete this analysis? The video, overlays and statistics are removed from this computer.")) return false;
   await api(`/api/jobs/${id}`, { method: "DELETE" });
   toast("Analysis deleted");
-  location.hash = "#/library";
+  if (location.hash === "#/library") route(); else location.hash = "#/library";
+  return true;
 }
 
 // --------------------------------------------------------------------------- overlay style UI
@@ -632,33 +675,44 @@ function openStyleDrawer(job) {
   const ctl = $("#dctl");
   styleControls(ctl, style, () => paint(), job.settings.out_height);
   $("#dx").onclick = closeDrawer; $("#scrim").onclick = closeDrawer;
-  $("#dgo").onclick = async () => {
+  $("#dgo").onclick = (e) => busy(e.currentTarget, async () => {
     const oh = ctl.dataset.oh;
     await api(`/api/jobs/${job.id}/render`, { method: "POST", body: JSON.stringify({ style, out_height: oh == null ? undefined : +oh }) });
     closeDrawer(); route();
-  };
+  });
+  $("#dx").focus();
 }
 
 // ------------------------------------------------------------------------------------- library
-async function libraryView() {
+async function libraryView(nav) {
   setTitle("Library");
-  const jobs = await api("/api/jobs");
-  if (!jobs.length) {
-    view.innerHTML = `<div class="empty"><h2>No analyses yet</h2><p>Analysed videos appear here with their overlays and statistics.</p><a class="btn primary" href="#/new">Analyse a video</a></div>`;
-    return;
-  }
-  view.innerHTML = `<div class="lib">${jobs.map((j) => `
-    <a class="lib-row" href="#/job/${j.id}">
-      ${j.video || j.status === "done" ? `<img src="/api/jobs/${j.id}/thumb.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph'}))">` : `<div class="ph"></div>`}
-      <div><h3>${esc(j.name)}</h3><p>${ago(j.created)}${j.video ? ` · ${fmtTime(j.video.duration)} · ${j.video.width}×${j.video.height}` : ""} · ${PRESETS.find((p) => p[0] === j.settings.quality)?.[1] || ""}</p></div>
-      ${statusChip(j.status)}
-      <button class="btn icon-btn ghost danger" data-del="${j.id}" aria-label="Delete ${esc(j.name)}"><svg><use href="#i-trash"/></svg></button>
-    </a>`).join("")}</div>`;
-  $$("[data-del]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); removeJob(b.dataset.del).then(() => libraryView()); }));
-  if (jobs.some((j) => RUNNING.includes(j.status))) {
-    const t = setTimeout(() => location.hash === "#/library" && libraryView(), 3000);
-    state.cleanup.push(() => clearTimeout(t));
-  }
+  let timer = 0, last = "";
+  state.cleanup.push(() => clearTimeout(timer));
+  const chip = (j) => RUNNING.includes(j.status) && j.status !== "queued" && j.progress
+    ? statusChip(j.status).replace("</span>", ` ${Math.floor(j.progress * 100)}%</span>`) : statusChip(j.status);
+  const load = async () => {
+    const jobs = await api("/api/jobs");
+    if (stale(nav)) return;
+    // redraw only when something visible changed, so thumbnails don't flicker on every refresh
+    const sig = JSON.stringify(jobs.map((j) => [j.id, j.status, j.name, Math.floor((j.progress || 0) * 100), !!j.video]));
+    if (sig !== last) {
+      last = sig;
+      if (!jobs.length) {
+        view.innerHTML = `<div class="empty"><h2>No analyses yet</h2><p>Analysed videos appear here with their overlays and statistics.</p><a class="btn primary" href="#/new">Analyse a video</a></div>`;
+      } else {
+        view.innerHTML = `<div class="lib">${jobs.map((j) => `
+          <a class="lib-row" href="#/job/${j.id}">
+            ${j.video || j.status === "done" ? `<img src="/api/jobs/${j.id}/thumb.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph'}))">` : `<div class="ph"></div>`}
+            <div><h3>${esc(j.name)}</h3><p>${ago(j.created)}${j.video ? ` · ${fmtTime(j.video.duration)} · ${j.video.width}×${j.video.height}` : ""} · ${PRESETS.find((p) => p[0] === j.settings.quality)?.[1] || ""}</p></div>
+            ${chip(j)}
+            <button class="btn icon-btn ghost danger" data-del="${j.id}" aria-label="Delete ${esc(j.name)}"><svg><use href="#i-trash"/></svg></button>
+          </a>`).join("")}</div>`;
+        $$("[data-del]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); removeJob(b.dataset.del); }));
+      }
+    }
+    if (jobs.some((j) => RUNNING.includes(j.status))) timer = setTimeout(() => load().catch(() => {}), 3000);
+  };
+  await load();
 }
 
 // ------------------------------------------------------------------------------------ settings
@@ -715,7 +769,8 @@ function settingsView() {
   let paint = () => {};
   stylePreview($("#spv"), s.style).then((f) => (paint = f));
   styleControls($("#sty"), s.style, () => paint());
-  $("#save").onclick = async () => { state.prefs = p; await savePrefs(); toast("Settings saved"); };
+  // save a copy: the controls keep editing `p`, and those later edits stay unsaved until Save is pressed again
+  $("#save").onclick = (e) => busy(e.currentTarget, async () => { state.prefs = clone(p); await savePrefs(); toast("Settings saved"); });
   $("#revert").onclick = () => { applyTheme(state.prefs.theme); settingsView(); toast("Changes discarded"); };
   state.cleanup.push(() => applyTheme(state.prefs.theme));
 }

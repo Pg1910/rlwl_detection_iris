@@ -10,8 +10,9 @@ const el = (tag, attrs = {}, parent) => {
 };
 export const fmtTime = (s) => {
   s = Math.max(0, s || 0);
-  const m = Math.floor(s / 60), r = Math.floor(s % 60);
-  return `${m}:${String(r).padStart(2, "0")}`;
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = Math.floor(s % 60);
+  const mmss = `${m}:${String(r).padStart(2, "0")}`;
+  return h ? `${h}:${mmss.padStart(5, "0")}` : mmss;
 };
 const pct = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + "%";
 
@@ -153,7 +154,7 @@ export function heat(host, stats) {
     const i = Math.floor((k / n) * t.length);
     let best = -1, bv = 0;
     for (const c of stats.order) if (coverage[c][i] > bv) { bv = coverage[c][i]; best = c; }
-    html += `<i style="background:${best < 0 ? "#2a2f20" : stats.classes[best].color};opacity:.55"></i>`;
+    html += `<i style="background:${best < 0 ? "var(--s3)" : stats.classes[best].color};opacity:.55"></i>`;
   }
   host.innerHTML = html;
 }
